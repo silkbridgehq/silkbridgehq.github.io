@@ -77,7 +77,8 @@ h3{font-size:23px;letter-spacing:-.02em;margin-bottom:10px}
 
 .js .reveal{opacity:0;transform:translateY(32px);transition:opacity 1s var(--ease),transform 1s var(--ease)}
 .js .reveal.in{opacity:1;transform:none}
-.split .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.2em;margin-bottom:-.2em}
+.split .w{display:inline-block;overflow:hidden;vertical-align:top;padding:0 .18em .2em;margin:0 -.18em -.2em}
+h1 em,h2 em,.punch em{word-spacing:.12em}
 .split .w>span{display:inline-block;transform:translateY(105%);transition:transform 1s var(--ease)}
 .split.in .w>span{transform:none}
 
