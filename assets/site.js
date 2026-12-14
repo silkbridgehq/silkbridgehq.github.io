@@ -197,12 +197,31 @@ if (form) {
     const body = 'Hi Jacob,\n\nI would like to book a free 15-minute chat.\n\n' +
       Object.entries(data).filter(([, v]) => v).map(([k, v]) => `${labels[k]}: ${v}`).join('\n') + '\n';
     const href = `mailto:${TO}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    $('#done-text').value = `To: ${TO}\nSubject: ${subject}\n\n${body}`;
-    $('#done-mail').href = href;
-    form.hidden = true;
-    const done = $('#done'); done.hidden = false;
-    $('h2', done).focus();
-    location.href = href;
+    const showMailto = () => {
+      $('#done-text').value = `To: ${TO}\nSubject: ${subject}\n\n${body}`;
+      $('#done-mail').href = href;
+      form.hidden = true;
+      const done = $('#done'); done.hidden = false;
+      $('h2', done).focus();
+      location.href = href;
+    };
+    const KEY = form.dataset.key;
+    if (!KEY) { showMailto(); return; }
+    const btn = form.querySelector('button[type=submit]');
+    btn.disabled = true;
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(Object.assign({ access_key: KEY, subject, from_name: 'Silk Bridge HQ website', replyto: data.email, botcheck: false },
+        Object.fromEntries(Object.entries(data).map(([k, v]) => [labels[k], v]))))
+    }).then(r => r.json()).then(j => {
+      if (!j.success) throw new Error(j.message || 'failed');
+      try { sessionStorage.setItem('sb_sent', '1'); } catch (e) {}
+      location.href = form.dataset.thanks;
+    }).catch(() => {
+      btn.disabled = false;
+      errBox.textContent = "Sorry, that didn't go through. We've opened your email app with the message instead.";
+      showMailto();
+    });
   });
   const copyBtn = $('#copy-btn');
   if (copyBtn) copyBtn.addEventListener('click', async () => {
@@ -214,5 +233,45 @@ if (form) {
   });
   const pre = new URLSearchParams(location.search).get('plan');
   if (pre) { const r = form.querySelector(`input[name=interest][value="${CSS.escape(pre)}"]`); if (r) r.checked = true; }
+}
+const ADS = window.SB_ADS;
+if (ADS && ADS.id) {
+  const KEY = 'sb_cookies';
+  const get = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
+  const set = v => { try { localStorage.setItem(KEY, v); } catch (e) {} };
+  let loaded = false;
+  const load = () => {
+    if (loaded) return; loaded = true;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', ADS.id);
+    const sc = document.createElement('script'); sc.async = true;
+    sc.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(ADS.id);
+    document.head.appendChild(sc);
+    let sent = null; try { sent = sessionStorage.getItem('sb_sent'); } catch (e) {}
+    if (sent && ADS.label && /\/thanks\/?$/.test(location.pathname)) {
+      gtag('event', 'conversion', { send_to: ADS.id + '/' + ADS.label });
+      try { sessionStorage.removeItem('sb_sent'); } catch (e) {}
+    }
+  };
+  const box = document.createElement('div');
+  box.className = 'cookie'; box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Cookie choice');
+  box.innerHTML = '<p>We\'d like to use Google Ads cookies to count which of our ads bring enquiries. Nothing else. <a href="/privacy/">Privacy policy</a></p>' +
+    '<div><button type="button" class="btn" data-c="yes">Accept</button><button type="button" class="btn line" data-c="no">No thanks</button></div>';
+  box.hidden = true;
+  document.body.appendChild(box);
+  box.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return;
+    set(b.dataset.c); box.hidden = true;
+    if (b.dataset.c === 'yes') load(); else if (loaded) location.reload();
+  });
+  const foot = document.querySelector('footer .base');
+  if (foot) {
+    const l = document.createElement('button'); l.type = 'button'; l.className = 'cookie-link'; l.textContent = 'Cookie settings';
+    l.addEventListener('click', () => { box.hidden = false; box.querySelector('button').focus(); });
+    foot.appendChild(l);
+  }
+  const c = get();
+  if (c === 'yes') load(); else if (c !== 'no') box.hidden = false;
 }
 })();
