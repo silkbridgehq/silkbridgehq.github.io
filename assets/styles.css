@@ -6,12 +6,12 @@
   --d-text:#E8ECF4;--d-muted:#9AA6BC;--d-line:rgba(255,255,255,.1);
   --serif:"Instrument Serif","Times New Roman",serif;
   --sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --ease:cubic-bezier(.2,.7,.1,1);
+  --ease:cubic-bezier(.2,.7,.1,1);--ease-out:cubic-bezier(.23,1,.32,1);--ease-io:cubic-bezier(.77,0,.175,1);
   --pad:20px;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overflow-x:clip}
-body{margin:0;font-family:var(--sans);color:var(--text);background:var(--ivory);line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;font-family:var(--sans);color:var(--text);background:var(--ivory);line-height:1.6;font-size:16px;-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{margin:0;font-weight:500;letter-spacing:-.02em;line-height:1.1}
 p{margin:0 0 16px}
 a{color:inherit}
@@ -36,8 +36,9 @@ em.s,.s{font-family:var(--serif);font-style:italic;font-weight:400;letter-spacin
 .nav.open .menu-btn span:nth-child(1){transform:translateY(5.5px) rotate(45deg)}
 .nav.open .menu-btn span:nth-child(2){opacity:0}
 .nav.open .menu-btn span:nth-child(3){transform:translateY(-5.5px) rotate(-45deg)}
-.nav nav{position:absolute;top:68px;left:0;right:0;display:none;flex-direction:column;background:rgba(5,8,15,.97);border-bottom:1px solid var(--d-line);padding:8px var(--pad) 24px}
-.nav.open nav{display:flex}
+.nav nav{position:absolute;top:68px;left:0;right:0;display:flex;flex-direction:column;background:var(--ink-0);border-bottom:1px solid var(--d-line);padding:8px var(--pad) 24px;
+  transform-origin:calc(100% - var(--pad) - 22px) 0;transform:translateY(-8px) scale(.97);opacity:0;visibility:hidden;transition:transform .15s var(--ease-out),opacity .15s var(--ease-out),visibility 0s .15s}
+.nav.open nav{transform:none;opacity:1;visibility:visible;transition:transform .22s var(--ease-out),opacity .22s var(--ease-out),visibility 0s}
 .nav nav a{text-decoration:none;font-size:16px;font-weight:500;color:rgba(232,236,244,.8);padding:15px 0;border-bottom:1px solid var(--d-line)}
 .nav nav a:hover,.nav nav a.active{color:#fff}
 .nav nav a.btn{margin-top:18px;border:0;padding:15px 22px}
@@ -337,7 +338,7 @@ footer .base{display:flex;flex-direction:column;gap:8px;border-top:1px solid var
   .nav .wrap{height:78px}
   .logo svg{width:44px;height:30px}
   .logo .wm{font-size:14px}
-  .nav nav{position:static;display:flex;flex-direction:row;align-items:center;gap:30px;background:none;border:0;padding:0}
+  .nav nav{position:static;display:flex;flex-direction:row;align-items:center;gap:30px;background:none;border:0;padding:0;transform:none;opacity:1;visibility:visible;transition:none}
   .nav.open{background:transparent;border-color:transparent}
   .nav nav a{font-size:14.5px;padding:0;border:0;position:relative;color:rgba(232,236,244,.78)}
   .nav nav a:not(.btn)::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:var(--gold-2);transform:scaleX(0);transform-origin:right;transition:transform .4s var(--ease)}
@@ -399,3 +400,22 @@ footer .base{display:flex;flex-direction:column;gap:8px;border-top:1px solid var
   .cookie div{flex:none;flex-direction:column;gap:6px}
   .cookie .btn{padding:8px 14px;font-size:13px}
 }
+.btn:active,.menu-btn:active,.subnav a:active{transform:scale(.97);transition:transform .12s var(--ease-out)}
+.chip:active span{transform:scale(.97)}
+.chip span{transition:background .2s,color .2s,border-color .2s,transform .12s var(--ease-out)}
+.btn.sending{cursor:progress;opacity:1!important}
+.btn.sending::before{display:none}
+.btn .spin{width:16px;height:16px;border-radius:50%;border:2px solid rgba(5,8,15,.25);border-top-color:var(--ink-0);animation:spin .6s linear infinite}
+.btn .lbl{display:inline-flex;align-items:center;gap:10px;animation:lblIn .2s var(--ease-out)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes lblIn{from{opacity:0;filter:blur(2px);transform:translateY(3px)}}
+.glide{position:relative;isolation:isolate}
+.glide .pill{position:absolute;left:0;top:0;z-index:-1;border-radius:999px;background:var(--ink-0);pointer-events:none;opacity:0;transition:transform .26s var(--ease-io),width .26s var(--ease-io),height .26s var(--ease-io),opacity .2s}
+.glide .pill.show{opacity:1}
+.glide.chips .chip input:checked+span{background:transparent;border-color:var(--ink-0)}
+.glide.chips .chip span{background:transparent}
+.glide.chips{background:none}
+.subnav .wrap.glide a.on{background:transparent;border-color:var(--ink-0)}
+.subnav .wrap.glide a:hover:not(.on){background:var(--paper);color:inherit;border-color:var(--ink-0)}
+.subnav .wrap.glide a{background:transparent}
+@media (prefers-reduced-motion:reduce){.btn .spin{animation:spin 1.2s linear infinite!important}}

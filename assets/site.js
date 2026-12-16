@@ -82,12 +82,41 @@ if (!REDUCED && HOVER) {
   });
 }
 
+// sliding pill highlight: one dark pill moves behind the active item
+const glide = (box, active) => {
+  if (!box) return null;
+  box.classList.add('glide');
+  const pill = document.createElement('span'); pill.className = 'pill'; pill.setAttribute('aria-hidden', 'true');
+  box.prepend(pill);
+  let first = true;
+  const place = () => {
+    const el = active();
+    if (!el) { pill.classList.remove('show'); return; }
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const x = r.left - b.left + box.scrollLeft - box.clientLeft, y = r.top - b.top + box.scrollTop - box.clientTop;
+    if (first) { pill.style.transition = 'none'; }
+    pill.style.width = r.width + 'px'; pill.style.height = r.height + 'px';
+    pill.style.transform = `translate(${x}px,${y}px)`;
+    pill.classList.add('show');
+    if (first) { pill.offsetWidth; pill.style.transition = ''; first = false; }
+  };
+  addEventListener('resize', place); place();
+  return place;
+};
+const chips = $('.chips');
+if (chips) {
+  const place = glide(chips, () => { const i = chips.querySelector('input:checked'); return i && i.nextElementSibling; });
+  chips.addEventListener('change', place);
+}
+const subWrap = $('.subnav .wrap');
+const subGlide = subWrap ? glide(subWrap, () => subWrap.querySelector('a.on')) : null;
 const subLinks = $$('.subnav a');
 if (subLinks.length) {
   const secs = subLinks.map(a => document.getElementById(a.getAttribute('href').slice(1)));
   const upd = () => {
     let cur = -1; secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top < 240) cur = i; });
     subLinks.forEach((a, i) => a.classList.toggle('on', i === cur));
+    if (subGlide) subGlide();
   };
   addEventListener('scroll', upd, { passive: true }); upd();
 }
@@ -208,7 +237,11 @@ if (form) {
     const KEY = form.dataset.key;
     if (!KEY) { showMailto(); return; }
     const btn = form.querySelector('button[type=submit]');
-    btn.disabled = true;
+    const btnHTML = btn.innerHTML;
+    btn.style.minWidth = btn.offsetWidth + 'px';
+    btn.disabled = true; btn.classList.add('sending'); btn.setAttribute('aria-busy', 'true');
+    btn.innerHTML = '<span class="lbl"><span class="spin" aria-hidden="true"></span>Sending…</span>';
+    const unsend = () => { btn.disabled = false; btn.classList.remove('sending'); btn.removeAttribute('aria-busy'); btn.innerHTML = btnHTML; btn.style.minWidth = ''; };
     fetch('https://api.web3forms.com/submit', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(Object.assign({ access_key: KEY, subject, from_name: 'Silk Bridge HQ website', replyto: data.email, botcheck: false },
@@ -218,7 +251,7 @@ if (form) {
       try { sessionStorage.setItem('sb_sent', '1'); } catch (e) {}
       location.href = form.dataset.thanks;
     }).catch(() => {
-      btn.disabled = false;
+      unsend();
       errBox.textContent = "Sorry, that didn't go through. We've opened your email app with the message instead.";
       showMailto();
     });
